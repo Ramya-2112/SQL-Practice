@@ -11,6 +11,9 @@ Queries were typed and practised by me, with my own notes and variations.
 - Case statements
 - Aggregate functions
 - Windows syntax over, partition by and frame
+- Windows Ranking Function
+- Windows Value Functions
+- Subqueries
 
 ## Tools Used
 - SQL Server Management Studio (T-SQL)
