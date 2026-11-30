@@ -14,6 +14,7 @@ Queries were typed and practised by me, with my own notes and variations.
 - Windows Ranking Function
 - Windows Value Functions
 - Subqueries
+- CTE's
 
 ## Tools Used
 - SQL Server Management Studio (T-SQL)
