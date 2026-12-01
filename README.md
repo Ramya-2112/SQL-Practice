@@ -15,6 +15,7 @@ Queries were typed and practised by me, with my own notes and variations.
 - Windows Value Functions
 - Subqueries
 - CTE's
+- Views
 
 ## Tools Used
 - SQL Server Management Studio (T-SQL)
