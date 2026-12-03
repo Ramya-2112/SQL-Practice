@@ -16,6 +16,7 @@ Queries were typed and practised by me, with my own notes and variations.
 - Subqueries
 - CTE's
 - Views
+- CTAS & Temp Tables
 
 ## Tools Used
 - SQL Server Management Studio (T-SQL)
