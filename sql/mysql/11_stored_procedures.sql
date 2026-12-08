@@ -1,4 +1,3 @@
- -- use salesdb;
 /*Stored Procedure
 
    Table of Contents:
@@ -15,200 +14,178 @@
 select 
     count(*) Total_no_of_customers,
     avg(score) average_score
-from customers
+from sales.customers
 where country='USA';
--- step:2 Turning the query into stored procedure
-/Delimiter //
-create procedure clients_Details ()
-BEGIN
-	 select 
-		 count(*) Total_no_of_customers,
-		 avg(score) average_score
-	 from customers
-	 where country='USA';
-End//
-Delimiter ;
--- Step:3 Execute the stored procedure
-call  clients_Details ();
-  drop procedure if exists clients_Details;
------------------------------------------------------------------------------------------------------------------------------------------
--- *** Parameters in Stored Procedure ***
--- 1. for german customers find the total number of customers and the average score
--- default value is usa
-Delimiter //
-create procedure customers_summ (IN p_country varchar(50) 
-character set utf8mb4
-collate utf8mb4_0900_ai_ci)
+-- step:2 Turning the quer into stored procedure
+create procedure US_customers_details as
 Begin
     select 
         count(*) Total_no_of_customers,
         avg(score) average_score
-    from customers
-    where country= p_country;
-End //
-Delimiter ;
- call customers_summ('Germany');
-drop procedure if exists clients_Detail;
+    from sales.customers
+    where country='USA'
+End;
+-- Step:3 Execute the stored procedure
+exec US_customers_details; 
+-----------------------------------------------------------------------------------------------------------------------------------------
+-- *** Parameters in Stored Procedure ***
+-- 1. for german customers find the total number of customers and the average score
+-- default value is usa
+alter procedure US_customers_details @country nvarchar(50)='USA' as
+Begin
+    select 
+        count(*) Total_no_of_customers,
+        avg(score) average_score
+    from sales.customers
+    where country= @country
+End;
+exec US_customers_details @country='Germany';
+exec US_customers_details;
 --------------------------------------------------------------------------------------------------------------------------------------------------
 -- *** Multiple Queries in Stored Procedure ***
 -- step 1: Define the parameter
- Delimiter //
-create procedure customers_dummy (in p_country varchar(50)
-character set utf8mb4
-collate utf8mb4_0900_ai_ci
-)
+alter procedure US_customers_details @country nvarchar(50)='USA' as
 Begin
 -- Query 1: Find the Total Nr. of Customers and the Average Score
  select 
        count(*) Total_no_of_customers,
         avg(score) average_score
-    from customers 
-    where country= p_country; 
+    from sales.customers 
+    where country= @country; 
 -- Query 2: Find the Total Nr. of Orders and Total Sales
 select 
     count(orderid)Total_orders,
     sum(sales)Total_sales
-from orders o
-left join customers c
+from sales.orders o
+left join sales.customers c
 on o.customerid=c.CustomerID
-where c.country=p_country;
-END //
-Delimiter ;
+where c.country=@country;
+END
 
--- call customers_dummy('Germany');
+exec US_customers_details @country='germany';
 ------------------------------------------------------------------------------------------------------------------------------------------
 --  *** Variables in Stored Procedure ***
-Delimiter //
-create procedure customers_defaults (in p_country varchar(50)
-character set utf8mb4
-collate utf8mb4_0900_ai_ci)
+alter procedure US_customers_details @country nvarchar(50)='USA' as
 Begin
 -- Step 1: Declare variables
-declare total_no_of_customers int;
- declare average_score float;
+declare @total_no_of_customers int, @average_score float
 -- Query 1: Find the Total Nr. of Customers and the Average Score
  select 
-  count(*),
-  avg(score)
  -- Step 2: Assign values in variables
- into
-        Total_no_of_customers, 
-        average_score 
-    from customers 
-    where country= p_country; 
+        @Total_no_of_customers = count(*),
+        @average_score =avg(score)
+    from sales.customers 
+    where country= @country; 
 -- Step 3: Use variables
 -- All things should be string so use cast
-select Concat('Total customers from', p_country,' :',Total_no_of_customers) message;
-select concat('Average score', p_country, ':' ,average_score)message;
+print 'Total customers from'+ @country+':'+cast(@Total_no_of_customers as nvarchar);
+print 'Average score'+ @country+':'+cast(@average_score as nvarchar);
 -- Query 2: Find the Total Nr. of Orders and Total Sales
 select 
     count(orderid)Total_orders,
     sum(sales)Total_sales
-from orders o
-left join customers c
+from sales.orders o
+left join sales.customers c
 on o.customerid=c.CustomerID
-where c.country=p_country;
-END //
-Delimiter ;
+where c.country=@country;
+END
 
--- call customers_defaults('USA'); 
-
+exec US_customers_details; 
+exec US_customers_details @country='germany';
 ------------------------------------------------------------------------------------------------------------------------------------------
 --  *** control if statement ***
-Delimiter //
-create procedure customers_defaulting (in p_country varchar(50)
-character set utf8mb4
-collate utf8mb4_0900_ai_ci)
+alter procedure US_customers_details @country nvarchar(50)='USA' as
 Begin
--- Step 1: Declare variables
-declare total_no_of_customers int;
- declare average_score float;
+-- ** Step 1: Declare variables
+declare @total_no_of_customers int, @average_score float
 -- ** step 2: prepare and cleanup the data
-if exists (select 1 from customers where score is null and country=p_country)then
-    select 'updating the null values to zero';
-    update Customers
+if exists (select 1 from sales.customers where score is null and country=@country)
+Begin
+    print('updating the null values to zero');
+    update sales.Customers
     set score=0
-    where score is null and country=p_country;
+    where score is null and country=@country;
+End
+
 Else
-   select 'No null values found';
-End if;
+Begin
+    print('No null values found')
+End;
 -- Query 1: Find the Total Nr. of Customers and the Average Score
  select 
-  count(*),
-  avg(score)
- -- Step 2: Assign values in variables
- into
-        Total_no_of_customers, 
-        average_score 
-    from customers 
-    where country= p_country; 
--- Step 3: Use variables
+ -- ** Step 3: Assign values in variables
+        @Total_no_of_customers = count(*),
+        @average_score =avg(score)
+    from sales.customers 
+    where country= @country; 
+-- ** Step 4: Use variables
 -- All things should be string so use cast
-select Concat('Total customers from', p_country,' :',Total_no_of_customers) message;
-select concat('Average score', p_country, ':' ,average_score)message;
+print 'Total customers from'+ @country+':'+cast(@Total_no_of_customers as nvarchar);
+print 'Average score'+ @country+':'+cast(@average_score as nvarchar);
 -- Query 2: Find the Total Nr. of Orders and Total Sales
 select 
     count(orderid)Total_orders,
     sum(sales)Total_sales
-from orders o
-left join customers c
+from sales.orders o
+left join sales.customers c
 on o.customerid=c.CustomerID
-where c.country=p_country;
-END //
-Delimiter ;*/
--- call customers_defaulting('USA'); 
--- -----------------------------------------------------------------------------------------------------------------------------
+where c.country=@country;
+END
+exec US_customers_details; 
+exec US_customers_details @country='germany';
+-------------------------------------------------------------------------------------------------------------------------------
 --  *** Error Handling TRY CATCH in Stored Procedure ***
-Delimiter //
-create procedure customers_defaultingms (in p_country varchar(50)
-character set utf8mb4
-collate utf8mb4_0900_ai_ci)
+alter procedure US_customers_details @country nvarchar(50)='USA' as
 Begin
--- Try and catch method
--- Step 1: Declare variables
-declare total_no_of_customers int;
- declare average_score float;
- -- error handling variables
- declare error_message Text;
- declare error_number int;
- -- error handler
- declare exit handler for sqlexception
- Begin
- get diagnostics condition 1
- error_message=message_text,
- error_number=mysql_errno;
- end;
--- ** step 2: prepare and cleanup the data
-if exists (select 1 from customers where score is null and country=p_country)then
-    select 'updating the null values to zero';
-    update Customers
-    set score=0
-    where score is null and country=p_country;
-Else
-   select 'No null values found';
-End if;
--- Query 1: Find the Total Nr. of Customers and the Average Score
- select 
-  count(*),
-  avg(score)
- -- Step 2: Assign values in variables
- into
-        Total_no_of_customers, 
-        average_score 
-    from customers 
-    where country= p_country; 
--- Step 3: Use variables
-select Concat('Total customers from', p_country,' :',Total_no_of_customers) message;
-select concat('Average score', p_country, ':' ,average_score)message;
--- Query 2: Find the Total Nr. of Orders and Total Sales
-select 
-    count(orderid)Total_orders,
-    1/0,
-    sum(sales)Total_sales
-from orders o
-left join customers c
-on o.customerid=c.CustomerID
-where c.country=p_country;
-END //
-Delimiter ;
-call customers_defaultingms('USA'); 
+    -- TRY and catch method
+    begin try
+        -- ** Step 1: Declare variables
+        declare @total_no_of_customers int, @average_score float
+
+        -- ** step 2: prepare and cleanup the data
+        if exists (select 1 from sales.customers where score is null and country=@country)
+        Begin
+            print('updating the null values to zero');
+            update sales.Customers
+            set score=0
+            where score is null and country=@country;
+        End
+
+        Else
+        Begin
+            print('No null values found')
+        End;
+
+        -- Query 1: Find the Total Nr. of Customers and the Average Score
+         select 
+         -- ** Step 3: Assign values in variables
+                @Total_no_of_customers = count(*),
+                @average_score =avg(score)
+            from sales.customers 
+            where country= @country;
+            
+        -- ** Step 4: Use variables
+        -- All things should be string so use cast
+        print 'Total customers from'+ @country+':'+cast(@Total_no_of_customers as nvarchar);
+        print 'Average score'+ @country+':'+cast(@average_score as nvarchar);
+
+        -- Query 2: Find the Total Nr. of Orders and Total Sales
+        select 
+            count(orderid)Total_orders,
+            sum(sales)Total_sales,
+            1/0
+        from sales.orders o
+        left join sales.customers c
+        on o.customerid=c.CustomerID
+        where c.country=@country;
+    end try
+    begin catch
+        print('An error occured');
+        print('Error message'+ERROR_MESSAGE());
+        print('Error line'+ cast(ERROR_LINE()as nvarchar));
+        print('Error number'+cast(ERROR_NUMBER() as nvarchar));
+        print('Error procedure'+ ERROR_PROCEDURE())
+    end catch
+END
+exec US_customers_details; 
+exec US_customers_details @country='germany';
